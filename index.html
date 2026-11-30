@@ -1,0 +1,286 @@
+<!DOCTYPE html><html lang="fr"><head><meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<title>Pharma Pilote</title>
+<meta name="description" content="Gestion des stocks pharmaceutiques, lots, péremptions et alertes.">
+<meta name="theme-color" content="#0f8a6a">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-title" content="Pharma Pilote">
+<link rel="manifest" href="./manifest.json">
+<link rel="icon" type="image/png" sizes="192x192" href="./icon-192.png">
+<link rel="apple-touch-icon" href="./icon-192.png">
+<style>
+:root{--g:#0f8a6a;--gd:#0a6a52;--bg:#f2f6f5;--c:#fff;--t:#16302a;--m:#5d756d;--r:#d6342c;--o:#e8890c;--y:#c9a400;--b:#dde8e4;color-scheme:light}
+@media (prefers-color-scheme:dark){:root{--bg:#0d1714;--c:#15241f;--t:#e6f2ee;--m:#8fa8a0;--b:#25392f;color-scheme:dark}}
+*{box-sizing:border-box;-webkit-tap-highlight-color:transparent}
+html,body{margin:0;height:100%;background:var(--bg);color:var(--t);font:15px/1.4 system-ui,-apple-system,Segoe UI,Roboto,sans-serif}
+#top{position:sticky;top:0;z-index:5;background:var(--g);color:#fff;padding:max(10px,env(safe-area-inset-top)) 16px 10px;display:flex;justify-content:space-between;align-items:center}
+#top b{font-size:17px}#top span{font-size:12px;opacity:.85}
+#main{padding:12px 12px 90px;max-width:760px;margin:0 auto}
+#nav{position:fixed;bottom:0;left:0;right:0;display:flex;background:var(--c);border-top:1px solid var(--b);padding-bottom:env(safe-area-inset-bottom);z-index:6}
+#nav button{min-height:58px;flex:1;border:0;background:none;color:var(--m);padding:9px 2px 7px;font:600 12px system-ui;display:flex;flex-direction:column;align-items:center;gap:2px}
+#nav button i{font-style:normal;font-size:19px}#nav button.on{color:var(--g)}
+.card{background:var(--c);border:1px solid var(--b);border-radius:14px;padding:12px;margin:0 0 10px}
+.grid{display:grid;grid-template-columns:1fr 1fr;gap:10px;margin-bottom:10px}
+.k{background:var(--c);border:1px solid var(--b);border-radius:14px;padding:12px}.k small{color:var(--m);display:block;font-size:12px}.k b{font-size:22px}
+.k.r b{color:var(--r)}.k.o b{color:var(--o)}.k.g b{color:var(--g)}
+h2{font-size:16px;margin:14px 2px 8px}
+.row{display:flex;justify-content:space-between;align-items:center;gap:8px;padding:9px 0;border-bottom:1px solid var(--b)}.row:last-child{border:0}
+.row small{color:var(--m);display:block}.bd{display:inline-block;font:700 11px system-ui;padding:2px 8px;border-radius:99px;color:#fff;white-space:nowrap}
+.bd.r{background:var(--r)}.bd.o{background:var(--o)}.bd.y{background:var(--y)}.bd.g{background:var(--g)}
+input,select,textarea{width:100%;font:inherit;color:var(--t);background:var(--bg);border:1px solid var(--b);border-radius:10px;padding:11px;margin:4px 0 10px}
+label{font-size:12px;color:var(--m);font-weight:600}
+button.p,button.s{font:700 15px system-ui;border-radius:12px;border:0;padding:12px 16px;margin:4px 0;width:100%;cursor:pointer}
+button.p{background:var(--g);color:#fff}button.s{background:var(--bg);color:var(--t);border:1px solid var(--b)}button.d{background:none;color:var(--r);border:1px solid var(--r);font:700 14px system-ui;border-radius:12px;padding:11px;width:100%;margin:4px 0}
+.chips{display:flex;gap:6px;overflow:auto;margin:8px 0}.chips button{flex:none;border:1px solid var(--b);background:var(--c);color:var(--t);border-radius:99px;padding:7px 13px;font:600 13px system-ui}.chips button.on{background:var(--g);color:#fff;border-color:var(--g)}
+#md[hidden]{display:none}#md{position:fixed;inset:0;background:rgba(0,0,0,.5);z-index:20;display:flex;align-items:flex-end;justify-content:center}
+#md>div{background:var(--c);width:100%;max-width:560px;max-height:92vh;overflow:auto;border-radius:18px 18px 0 0;padding:16px 16px calc(16px + env(safe-area-inset-bottom))}
+#toast{position:fixed;left:50%;bottom:84px;transform:translateX(-50%);background:#16302a;color:#fff;padding:10px 16px;border-radius:99px;font-size:14px;z-index:30;opacity:0;transition:.25s;pointer-events:none;max-width:90vw;text-align:center}#toast.on{opacity:1}
+.mt{color:var(--m);font-size:13px}.seg{display:flex;gap:6px;margin-bottom:8px}.seg button{flex:1;padding:10px;border-radius:10px;border:1px solid var(--b);background:var(--c);color:var(--t);font:700 14px system-ui}.seg button.on{background:var(--g);color:#fff;border-color:var(--g)}
+
+.welcome{display:flex;align-items:center;justify-content:space-between;gap:12px;padding:17px 17px;margin:0 0 13px;border-radius:18px;color:#fff;background:linear-gradient(120deg,#075f4b,#0b9270);box-shadow:0 9px 22px rgba(8,127,98,.16)}
+.welcome-kicker{font-size:9px;font-weight:800;letter-spacing:1.4px;opacity:.78}
+.welcome h2{color:#fff;font-size:20px;margin:4px 0 3px;letter-spacing:-.5px}
+.welcome p{font-size:11px;line-height:1.45;margin:0;max-width:270px;opacity:.88}
+.welcome-mark{width:48px;height:48px;flex:none;border:1px solid rgba(255,255,255,.32);border-radius:16px;display:grid;place-items:center;font-size:30px;font-weight:300;background:rgba(255,255,255,.12)}
+/* ---------- Identité visuelle Pharma Pilote ---------- */
+:root{
+ --g:#087f62;--gd:#06634e;--bg:#f3f7f6;--c:#fff;--t:#17352d;--m:#668078;
+ --r:#c93636;--o:#d98218;--y:#b58d08;--b:#dce9e4;--soft:#e8f4ef;
+ --shadow:0 8px 24px rgba(16,72,55,.07);color-scheme:light
+}
+@media(prefers-color-scheme:dark){
+ :root{--g:#159875;--gd:#0d785d;--bg:#0c1714;--c:#14241e;--t:#e6f3ee;--m:#9ab1a8;--b:#294239;--soft:#19382e;--shadow:0 8px 24px rgba(0,0,0,.18);color-scheme:dark}
+}
+html,body{min-height:100%;height:auto;background:var(--bg);color:var(--t);font:15px/1.48 system-ui,-apple-system,"Segoe UI",Roboto,sans-serif}
+body{padding-bottom:calc(76px + env(safe-area-inset-bottom))}
+#top{
+ position:sticky;top:0;z-index:5;min-height:76px;padding:max(10px,env(safe-area-inset-top)) 16px 12px;
+ display:flex;align-items:center;justify-content:space-between;gap:12px;
+ color:#fff;background:linear-gradient(115deg,#087f62 0%,#0b9270 58%,#08745a 100%);
+ box-shadow:0 5px 18px rgba(4,74,55,.18)
+}
+.brand{display:flex;align-items:center;gap:11px;min-width:0}
+.brand-logo{width:48px;height:48px;object-fit:cover;border-radius:14px;background:#fff;border:2px solid rgba(255,255,255,.65);box-shadow:0 3px 10px rgba(0,0,0,.12)}
+.brand-copy{display:flex;flex-direction:column;min-width:0}
+.brand-copy strong{font-size:18px;line-height:1.2;letter-spacing:-.35px}
+.brand-copy small{font-size:10px;opacity:.84;letter-spacing:.25px}
+.top-meta{display:flex;flex-direction:column;align-items:flex-end;gap:4px;max-width:42%;font-size:11px;text-align:right}
+#ph{font-weight:650;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;max-width:100%}
+.save-pill{display:inline-flex;align-items:center;gap:5px;border-radius:99px;padding:3px 8px;background:rgba(255,255,255,.15);font-size:10px;white-space:nowrap}
+.save-pill i{width:6px;height:6px;border-radius:50%;background:#b8f1d4;display:inline-block}
+#saveState{opacity:1}
+#main{padding:17px 14px 30px;max-width:780px;margin:0 auto}
+#main:before{content:"ESPACE DE GESTION";display:block;color:var(--m);font-size:10px;font-weight:800;letter-spacing:1.5px;margin:0 2px 11px}
+#nav{
+ position:fixed;bottom:0;left:0;right:0;display:flex;justify-content:space-around;
+ background:color-mix(in srgb,var(--c) 94%,transparent);backdrop-filter:blur(16px);
+ border-top:1px solid var(--b);padding:7px 5px calc(7px + env(safe-area-inset-bottom));z-index:6;
+ box-shadow:0 -5px 22px rgba(17,65,51,.06)
+}
+#nav button{min-height:53px;flex:1;border:0;background:none;color:var(--m);padding:5px 2px;font:650 10px system-ui;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:2px;border-radius:12px}
+#nav button i{font-style:normal;font-size:19px;line-height:1.1}
+#nav button.on{color:var(--g);background:var(--soft)}
+.card,.k{background:var(--c);border:1px solid var(--b);border-radius:17px;box-shadow:var(--shadow)}
+.card{padding:15px;margin:0 0 12px}
+.grid{gap:10px;margin-bottom:13px}
+.k{padding:14px;min-height:94px;position:relative;overflow:hidden}
+.k:after{content:"";position:absolute;width:54px;height:54px;border-radius:50%;right:-19px;top:-19px;background:var(--soft);opacity:.85}
+.k small{color:var(--m);display:block;font-size:11px;font-weight:650;position:relative;z-index:1}
+.k b{font-size:23px;letter-spacing:-.7px;position:relative;z-index:1}
+.k.r{border-color:color-mix(in srgb,var(--r) 22%,var(--b))}
+.k.o{border-color:color-mix(in srgb,var(--o) 24%,var(--b))}
+h2{font-size:15px;letter-spacing:-.2px;margin:18px 2px 9px;font-weight:800}
+.row{padding:11px 2px;gap:10px}
+.row small{font-size:11px;line-height:1.4}
+.bd{font-size:10px;padding:4px 9px;letter-spacing:.1px}
+input,select,textarea{background:var(--bg);border:1px solid var(--b);border-radius:11px;padding:12px;margin:5px 0 12px;min-height:45px}
+input:focus,select:focus,textarea:focus{outline:2px solid color-mix(in srgb,var(--g) 28%,transparent);border-color:var(--g)}
+label{font-size:11px;letter-spacing:.15px}
+button.p,button.s,button.d{border-radius:12px;min-height:46px}
+button.p{background:linear-gradient(115deg,var(--g),#0b9872);box-shadow:0 5px 13px rgba(8,127,98,.16)}
+button.p:active,button.s:active,button.d:active{transform:scale(.99)}
+button.s{background:var(--c)}
+.chips{gap:7px;padding:2px 0 5px}
+.chips button{padding:8px 14px;font-size:12px}
+#md[hidden]{display:none}
+#md{background:rgba(4,24,18,.58);backdrop-filter:blur(4px)}
+#md>div{border-radius:22px 22px 0 0;box-shadow:0 -12px 40px rgba(0,0,0,.16)}
+#toast{bottom:calc(82px + env(safe-area-inset-bottom));box-shadow:0 7px 22px rgba(0,0,0,.2)}
+.seg button{border-radius:11px;min-height:43px}
+@media(min-width:600px){
+ #main{padding:22px 20px 40px}
+ .grid{grid-template-columns:repeat(3,1fr)}
+ .brand-logo{width:52px;height:52px}
+}
+@media(max-width:360px){
+ .brand-copy strong{font-size:16px}
+ .brand-copy small{font-size:9px}
+ .brand-logo{width:42px;height:42px}
+ .top-meta{max-width:38%}
+}
+
+</style></head><body>
+<header id="top">
+  <div class="brand">
+    <img src="icon-192.png" alt="Logo Pharma Pilote" class="brand-logo">
+    <div class="brand-copy"><strong>Pharma Pilote</strong><small>Gestion pharmaceutique intelligente</small></div>
+  </div>
+  <div class="top-meta"><span id="ph"></span><span class="save-pill"><i></i><span id="saveState" role="status" aria-live="polite">Enregistré</span></span></div>
+</header><main id="main"></main>
+<nav id="nav"><button data-t="home"><i>▦</i>Accueil</button><button data-t="stock"><i>☰</i>Stock</button><button data-t="mov"><i>⇄</i>Mouvement</button><button data-t="alert"><i>⚠</i>Alertes</button><button data-t="more"><i>⋯</i>Plus</button></nav>
+<div id="md" hidden></div><div id="toast"></div><input type="file" id="fi" accept=".csv,.txt,.xlsx,.xls" hidden><input type="file" id="fj" accept=".json" hidden>
+<script>
+(()=>{"use strict";
+const $=s=>document.querySelector(s),K='pharmapilote.v1',DAY=864e5;
+const fmt=n=>Math.round(+n||0).toLocaleString('fr-FR').replace(/[\u202f\u00a0]/g,' ');
+const esc=s=>String(s==null?'':s).replace(/[&<>"]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]));
+let S={ph:'Ma pharmacie',cats:['Antibiotiques','Antalgiques','Antipaludéens','Vitamines','Matériel','Autre'],units:['boîte','plaquette','flacon','tube','unité'],j1:30,j2:90,prods:[],mv:[],n:1};
+try{Object.assign(S,JSON.parse(localStorage.getItem(K)||'{}'))}catch(e){}
+let tab='home',flt='all',qs='',mt='E',pre=0;
+let saveFailed=false;
+const save=()=>{try{localStorage.setItem(K,JSON.stringify(S));saveFailed=false;const el=$('#saveState');if(el)el.textContent='Enregistré';}
+catch(e){saveFailed=true;const el=$('#saveState');if(el)el.textContent='Non sauvegardé';toast('Échec de sauvegarde : exporte immédiatement tes données JSON');}};
+let tt=0;function toast(m){const t=$('#toast');t.textContent=m;t.classList.add('on');clearTimeout(tt);tt=setTimeout(()=>t.classList.remove('on'),2600)}
+const pad=n=>String(n).padStart(2,'0'),iso=d=>d.getFullYear()+'-'+pad(d.getMonth()+1)+'-'+pad(d.getDate());
+const today=()=>{const d=new Date();d.setHours(0,0,0,0);return d};
+const dleft=e=>validISO(e)?Math.round((new Date(e+'T00:00:00')-today())/DAY):NaN;
+const stock=p=>p.lots.reduce((a,l)=>a+l.q,0);
+const pushMv=m=>{S.mv.push(m);if(S.mv.length>2000)S.mv.splice(0,S.mv.length-2000);};
+const eom=(y,m)=>new Date(Date.UTC(y,m,0)).getUTCDate();
+function validISO(v){
+ if(typeof v!=='string'||!/^\d{4}-\d{2}-\d{2}$/.test(v))return false;
+ const [y,m,d]=v.split('-').map(Number),dt=new Date(y,m-1,d);
+ return dt.getFullYear()===y&&dt.getMonth()===m-1&&dt.getDate()===d;
+}
+function pdate(v){
+ if(v==null||v==='')return null;
+ if(v instanceof Date)return isNaN(v)?null:iso(v);
+ if(typeof v==='number'&&v>20000&&v<80000){
+  const dt=new Date(Math.round((v-25569)*864e5));
+  return isNaN(dt)?null:dt.toISOString().slice(0,10);
+ }
+ const s=String(v).trim();let m,y,mo,d,out;
+ if(m=s.match(/^(\d{4})[-\\/.](\d{1,2})(?:[-\\/.](\d{1,2}))?$/)){
+  y=+m[1];mo=+m[2];d=m[3]?+m[3]:eom(y,mo);
+ }else if(m=s.match(/^(\d{1,2})[-\\/.](\d{1,2})[-\\/.](\d{2,4})$/)){
+  d=+m[1];mo=+m[2];y=m[3].length===2?2000+ +m[3]:+m[3];
+ }else if(m=s.match(/^(\d{1,2})[-\\/.](\d{4})$/)){
+  mo=+m[1];y=+m[2];d=eom(y,mo);
+ }else return null;
+ if(y<1900||y>2200||mo<1||mo>12||d<1||d>eom(y,mo))return null;
+ out=y+'-'+pad(mo)+'-'+pad(d);
+ return validISO(out)?out:null;
+}
+const num=v=>{const n=parseFloat(String(v==null?'':v).replace(/\s/g,'').replace(',','.'));return isNaN(n)?0:n};
+// ---------- données ----------
+const find=n=>S.prods.find(p=>p.n.toLowerCase()===String(n).trim().toLowerCase());
+function addProd(o){const p={id:S.n++,n:String(o.n).trim(),c:o.c||'Autre',u:o.u||'boîte',pa:num(o.pa),pv:num(o.pv),min:num(o.min),lots:[]};S.prods.push(p);return p}
+function entry(p,q,l,e,pa,f){q=num(q);if(q<=0)return 'Quantité invalide';if(!validISO(e))return 'Date de péremption invalide (utilise une date réelle)';l=String(l||'SANS-LOT').trim()||'SANS-LOT';
+let lot=p.lots.find(x=>x.l===l&&x.e===e);if(lot){lot.q+=q;if(f)lot.f=f}else p.lots.push({l,e,q,f:f||''});if(pa>0)p.pa=pa;
+pushMv({t:'E',d:iso(new Date()),p:p.id,n:p.n,q,pu:pa>0?pa:p.pa,l,f:f||''});save();return null}
+function sale(p,q,pv){q=num(q);if(q<=0)return 'Quantité invalide';const ok=p.lots.filter(l=>l.q>0&&dleft(l.e)>=0).sort((a,b)=>a.e<b.e?-1:1);
+if(ok.reduce((a,l)=>a+l.q,0)<q)return 'Stock vendable insuffisant';let r=q;const used=[];for(const l of ok){const t=Math.min(l.q,r);l.q-=t;r-=t;used.push(l.l);if(!r)break}
+p.lots=p.lots.filter(l=>l.q>0);pushMv({t:'S',d:iso(new Date()),p:p.id,n:p.n,q,pu:pv>0?pv:p.pv,l:used.join('+'),f:''});save();return null}
+function discard(){let n=0,v=0;for(const p of S.prods)for(const l of p.lots)if(l.q>0&&dleft(l.e)<0){pushMv({t:'P',d:iso(new Date()),p:p.id,n:p.n,q:l.q,pu:p.pa,l:l.l,f:''});n+=l.q;v+=l.q*p.pa;l.q=0}
+for(const p of S.prods)p.lots=p.lots.filter(l=>l.q>0);save();return{n,v}}
+function al(){const r={exp:[],n1:[],n2:[],rup:[],bas:[]};for(const p of S.prods){let sell=0;for(const l of p.lots){if(l.q<=0)continue;const d=dleft(l.e);if(!Number.isFinite(d))continue;if(d<0)r.exp.push({p,l,d});else{sell+=l.q;if(d<=S.j1)r.n1.push({p,l,d});else if(d<=S.j2)r.n2.push({p,l,d})}}
+if(sell<=0)r.rup.push({p,sell});else if(sell<=p.min)r.bas.push({p,sell})}for(const k of['exp','n1','n2'])r[k].sort((a,b)=>a.d-b.d);return r}
+const sellable=p=>p.lots.reduce((a,l)=>{const d=dleft(l.e);return a+(Number.isFinite(d)&&d>=0?l.q:0)},0);
+const near=p=>{const d=p.lots.filter(l=>l.q>0).map(l=>dleft(l.e)).filter(Number.isFinite);return d.length?Math.min(...d):null};
+// ---------- import / export ----------
+const norm=s=>String(s==null?'':s).toLowerCase().normalize('NFD').replace(/[\u0300-\u036f]/g,'').replace(/[^a-z0-9]/g,'');
+const MAP={nom:'n',produit:'n',designation:'n',medicament:'n',categorie:'c',famille:'c',unite:'u',prixachat:'pa',prixdachat:'pa',achat:'pa',pa:'pa',prixvente:'pv',vente:'pv',pv:'pv',prix:'pv',seuil:'min',min:'min',stockmin:'min',stockminimum:'min',stock:'q',quantite:'q',qte:'q',lot:'l',numerolot:'l',ndelot:'l',numero:'l',peremption:'e',expiration:'e',dateperemption:'e',datedeperemption:'e',exp:'e',fournisseur:'f'};
+function csv(t){t=t.replace(/^\ufeff/,'');const first=t.split(/\r?\n/)[0]||'',d=[';',',','\t'].map(c=>[c,first.split(c).length]).sort((a,b)=>b[1]-a[1])[0][0];const rows=[];let r=[],c='',q=false;
+for(let i=0;i<t.length;i++){const ch=t[i];if(q){if(ch==='"'&&t[i+1]==='"'){c+='"';i++}else if(ch==='"')q=false;else c+=ch}else if(ch==='"')q=true;else if(ch===d){r.push(c);c=''}else if(ch==='\n'){r.push(c);rows.push(r);r=[];c=''}else if(ch!=='\r')c+=ch}
+if(c!==''||r.length){r.push(c);rows.push(r)}return rows}
+function importRows(rows){if(rows.length<2)return{p:0,l:0,x:0};const h=rows[0].map(x=>MAP[norm(x)]||null);let np=0,nl=0,x=0;
+for(const row of rows.slice(1)){const o={};h.forEach((k,i)=>{if(k)o[k]=row[i]});if(!o.n||!String(o.n).trim()){if(row.some(v=>v!==''&&v!=null))x++;continue}
+let p=find(o.n);if(!p){p=addProd(o);np++}else{if(o.pa)p.pa=num(o.pa);if(o.pv)p.pv=num(o.pv);if(o.min)p.min=num(o.min)}
+if(o.c&&!S.cats.includes(o.c))S.cats.push(String(o.c).trim());
+const q=num(o.q);if(q>0){const e=pdate(o.e);if(!e){x++;continue}const err=entry(p,q,o.l||'IMPORT',e,num(o.pa),o.f||'');if(err){x++;continue}nl++}}
+save();return{p:np,l:nl,x}}
+function dl(name,text,type){const b=new Blob([text],{type:type||'text/csv;charset=utf-8'}),a=document.createElement('a');a.href=URL.createObjectURL(b);a.download=name;document.body.appendChild(a);a.click();a.remove();setTimeout(()=>URL.revokeObjectURL(a.href),5000)}
+const cell=v=>{v=String(v==null?'':v);return /[;"\n]/.test(v)?'"'+v.replace(/"/g,'""')+'"':v};
+const toCsv=rows=>'\ufeff'+rows.map(r=>r.map(cell).join(';')).join('\r\n');
+const HEAD=['nom','categorie','unite','prix_achat','prix_vente','seuil','stock','lot','peremption','fournisseur'];
+function loadXlsx(){return new Promise((ok,ko)=>{if(window.XLSX)return ok(window.XLSX);const s=document.createElement('script');s.src='https://cdnjs.cloudflare.com/ajax/libs/xlsx/0.18.5/xlsx.full.min.js';s.onload=()=>ok(window.XLSX);s.onerror=()=>ko(new Error('xlsx'));document.head.appendChild(s)})}
+async function readFile(f){const nm=f.name.toLowerCase();if(/\.(xlsx|xls)$/.test(nm)){if(!navigator.onLine&&!window.XLSX)throw new Error('xlsx-offline');const X=await loadXlsx(),wb=X.read(await f.arrayBuffer(),{type:'array',cellDates:true}),ws=wb.Sheets[wb.SheetNames[0]];return X.utils.sheet_to_json(ws,{header:1,raw:true,defval:''})}return csv(await f.text())}
+function demo(){const b=(n,c,u,pa,pv,min,lots)=>{let p=find(n)||addProd({n,c,u,pa,pv,min});if(!p.pa)p.pa=pa;if(!p.pv)p.pv=pv;if(!p.min)p.min=min;for(const [l,d,q] of lots){const dt=new Date(today().getTime()+d*DAY),e=iso(dt);if(!p.lots.some(x=>x.l===l&&x.e===e))entry(p,q,l,e,pa,'Grossiste démo')}};
+b('Paracétamol 500 mg','Antalgiques','boîte',600,1000,20,[['P1',-20,5],['P2',25,12],['P3',300,40]]);b('Amoxicilline 500 mg','Antibiotiques','boîte',1500,2500,15,[['A1',60,10],['A2',400,20]]);
+b('Artéméther-luméfantrine','Antipaludéens','boîte',2200,3500,10,[['M1',12,6]]);b('Ibuprofène 400 mg','Antalgiques','boîte',900,1500,15,[['I1',500,8]]);
+b('Vitamine C 1 g','Vitamines','tube',800,1300,10,[]);b('Sérum physiologique','Matériel','flacon',150,300,30,[['S1',80,100]]);b('Compresses stériles','Matériel','boîte',700,1200,10,[['C1',700,25]]);
+save()}
+// ---------- vues ----------
+const bd=(c,t)=>'<span class="bd '+c+'">'+t+'</span>';
+const dbd=d=>d<0?bd('r','Périmé'):d<=S.j1?bd('r',d+' j'):d<=S.j2?bd('o',d+' j'):bd('g',d+' j');
+function vHome(){const A=al();let val=0,risk=0;for(const p of S.prods)for(const l of p.lots){val+=l.q*p.pa;if(Number.isFinite(dleft(l.e))&&dleft(l.e)<=S.j2)risk+=l.q*p.pa}
+const pri=A.n1.concat(A.n2).slice(0,5),rec=A.rup.concat(A.bas).slice(0,6);
+return '<section class="welcome"><div><span class="welcome-kicker">TABLEAU DE BORD</span><h2>Bonjour, bienvenue</h2><p>Suivez vos stocks, vos lots et les dates de péremption en un seul endroit.</p></div><span class="welcome-mark">✚</span></section><div class="grid"><div class="k g"><small>Produits</small><b>'+S.prods.length+'</b></div><div class="k"><small>Valeur du stock</small><b>'+fmt(val)+'</b><small>FCFA</small></div>'+
+'<div class="k o"><small>À risque ('+S.j2+' j)</small><b>'+fmt(risk)+'</b><small>FCFA</small></div><div class="k r"><small>Périmés en stock</small><b>'+A.exp.length+'</b></div>'+
+'<div class="k r"><small>Ruptures</small><b>'+A.rup.length+'</b></div><div class="k o"><small>Stock bas</small><b>'+A.bas.length+'</b></div></div>'+
+(S.prods.length?'':'<div class="card"><b>Bienvenue !</b><p class="mt">Ajoute tes produits un par un, importe ton tableau Excel (menu Plus), ou charge un exemple pour tester.</p><button class="p" data-a="demo">Charger un exemple</button><button class="s" data-a="addp">Ajouter un produit</button></div>')+
+'<h2>À vendre en priorité</h2><div class="card">'+(pri.length?pri.map(x=>'<div class="row"><div>'+esc(x.p.n)+'<small>Lot '+esc(x.l.l)+' · '+x.l.q+' '+esc(x.p.u)+'</small></div>'+dbd(x.d)+'</div>').join(''):'<span class="mt">Rien à écouler : bon signe.</span>')+'</div>'+
+'<h2>À recommander</h2><div class="card">'+(rec.length?rec.map(x=>{const s=x.sell,sug=Math.max(1,Math.round(x.p.min*2-s));return '<div class="row"><div>'+esc(x.p.n)+'<small>Vendable : '+s+' · minimum : '+x.p.min+'</small></div><div style="text-align:right">'+bd(s<=0?'r':'o',s<=0?'Rupture':'Bas')+'<small>+'+sug+'</small></div></div>'}).join(''):'<span class="mt">Aucun besoin pour le moment.</span>')+'</div>'}
+function vStock(){const A=al(),set=k=>new Set(A[k].map(x=>x.p.id));const rup=set('rup'),bas=set('bas'),ex=new Set(A.exp.concat(A.n1,A.n2).map(x=>x.p.id));
+let l=S.prods.filter(p=>p.n.toLowerCase().includes(qs.toLowerCase())||p.c.toLowerCase().includes(qs.toLowerCase()));
+if(flt==='bas')l=l.filter(p=>bas.has(p.id));else if(flt==='rup')l=l.filter(p=>rup.has(p.id));else if(flt==='exp')l=l.filter(p=>ex.has(p.id));l.sort((a,b)=>a.n.localeCompare(b.n));
+const ch=[['all','Tous'],['bas','Bas'],['rup','Rupture'],['exp','Péremption']].map(c=>'<button data-a="flt" data-v="'+c[0]+'" class="'+(flt===c[0]?'on':'')+'">'+c[1]+'</button>').join('');
+return '<input id="q" placeholder="Rechercher un produit ou une catégorie" value="'+esc(qs)+'"><div class="chips">'+ch+'</div><button class="p" data-a="addp">+ Nouveau produit</button><div class="card" style="margin-top:10px">'+(l.length?l.map(p=>{const s=sellable(p),n=near(p);return '<div class="row" data-a="prod" data-id="'+p.id+'"><div>'+esc(p.n)+'<small>'+esc(p.c)+' · '+fmt(p.pv)+' FCFA</small></div><div style="text-align:right"><b>'+s+'</b> <small style="display:inline">'+esc(p.u)+'</small><div>'+(s<=0?bd('r','Rupture'):s<=p.min?bd('o','Bas'):'')+(n!==null?' '+dbd(n):'')+'</div></div></div>'}).join(''):'<span class="mt">Aucun produit.</span>')+'</div>'}
+function vMov(){const opt=S.prods.slice().sort((a,b)=>a.n.localeCompare(b.n)).map(p=>'<option value="'+esc(p.n)+'">').join('');const p0=pre&&S.prods.find(p=>p.id===pre);
+const rec=S.mv.slice(-8).reverse().map(m=>'<div class="row"><div>'+esc(m.n)+'<small>'+m.d+' · lot '+esc(m.l)+'</small></div><div>'+bd(m.t==='E'?'g':m.t==='S'?'o':'r',(m.t==='E'?'+':'-')+m.q)+'</div></div>').join('');
+return '<div class="seg"><button data-a="mt" data-v="E" class="'+(mt==='E'?'on':'')+'">Entrée (achat)</button><button data-a="mt" data-v="S" class="'+(mt==='S'?'on':'')+'">Sortie (vente)</button></div><div class="card"><label>Produit</label><input id="mp" list="pl" value="'+esc(p0?p0.n:'')+'" placeholder="Tape le nom du produit"><datalist id="pl">'+opt+'</datalist>'+
+'<label>Quantité</label><input id="mq" type="number" inputmode="decimal" min="0">'+(mt==='E'?'<label>N° de lot</label><input id="ml"><label>Date de péremption (jj/mm/aaaa ou mm/aaaa)</label><input id="me" placeholder="ex. 12/2027"><label>Prix d\'achat unitaire (FCFA)</label><input id="mpu" type="number" inputmode="decimal"><label>Fournisseur</label><input id="mf">':'<label>Prix de vente unitaire (FCFA)</label><input id="mpu" type="number" inputmode="decimal" placeholder="laisser vide = prix du produit"><p class="mt">Le lot qui périme en premier est vendu en premier (méthode FEFO).</p>')+
+'<button class="p" data-a="mgo">Enregistrer</button></div><h2>Derniers mouvements</h2><div class="card">'+(rec||'<span class="mt">Aucun mouvement.</span>')+'</div>'}
+function vAlert(){const A=al(),sec=(t,a,f)=>a.length?'<h2>'+t+' ('+a.length+')</h2><div class="card">'+a.map(f).join('')+'</div>':'';const L=x=>'<div class="row"><div>'+esc(x.p.n)+'<small>Lot '+esc(x.l.l)+' · '+x.l.q+' '+esc(x.p.u)+' · '+x.l.e+'</small></div>'+dbd(x.d)+'</div>';
+return (A.exp.length?'<button class="d" data-a="disc">Retirer les '+A.exp.length+' lot(s) périmé(s) du stock</button>':'')+sec('Périmés',A.exp,L)+sec('Expirent sous '+S.j1+' jours',A.n1,L)+sec('Expirent sous '+S.j2+' jours',A.n2,L)+
+sec('Ruptures',A.rup,x=>'<div class="row"><div>'+esc(x.p.n)+'</div>'+bd('r','Rupture')+'</div>')+sec('Stock bas',A.bas,x=>'<div class="row"><div>'+esc(x.p.n)+'<small>Vendable '+x.sell+' · minimum '+x.p.min+'</small></div>'+bd('o','Bas')+'</div>')||'<div class="card">Aucune alerte.</div>'}
+function vMore(){return '<div class="card"><label>Nom de la pharmacie</label><input id="sph" value="'+esc(S.ph)+'"><div style="display:flex;gap:8px"><div style="flex:1"><label>Alerte rouge (jours)</label><input id="sj1" type="number" value="'+S.j1+'"></div><div style="flex:1"><label>Alerte orange (jours)</label><input id="sj2" type="number" value="'+S.j2+'"></div></div><button class="p" data-a="sset">Enregistrer</button></div>'+
+'<h2>Tableau Excel / CSV</h2><div class="card"><p class="mt">Colonnes reconnues : nom, categorie, unite, prix_achat, prix_vente, seuil, stock, lot, peremption, fournisseur. Les produits qui n\'existent pas sont créés, les autres reçoivent de nouveaux lots.</p><button class="s" data-a="tpl">Télécharger le modèle (Excel)</button><button class="p" data-a="imp">Importer un fichier .xlsx ou .csv</button><button class="s" data-a="exs">Exporter le stock</button><button class="s" data-a="exm">Exporter les mouvements</button></div>'+
+'<h2>Sauvegarde</h2><div class="card"><button class="s" data-a="bk">Sauvegarder (fichier JSON)</button><button class="s" data-a="rs">Restaurer une sauvegarde</button><button class="s" data-a="demo">Charger des produits d\'exemple</button><button class="d" data-a="rst">Tout effacer</button></div>'+
+'<div class="card mt"><b>À savoir.</b> Les données restent sur ce téléphone : fais des sauvegardes régulières. Cet outil gère le stock et les péremptions ; il ne détecte pas les faux médicaments et ne remplace pas les contrôles officiels. Version prototype.</div>'}
+// ---------- modales ----------
+function modal(h){const m=$('#md');m.innerHTML='<div>'+h+'</div>';m.hidden=false;document.body.style.overflow='hidden'}
+function closeM(){const m=$('#md');m.hidden=true;m.innerHTML='';document.body.style.overflow=''}
+function fProd(p){p=p||{};return '<h2 style="margin-top:0">'+(p.id?'Modifier':'Nouveau')+' produit</h2><label>Nom</label><input id="fn" value="'+esc(p.n)+'"><label>Catégorie</label><select id="fc">'+S.cats.map(c=>'<option'+(c===p.c?' selected':'')+'>'+esc(c)+'</option>').join('')+'</select><input id="fcn" placeholder="ou nouvelle catégorie">'+
+'<label>Unité</label><select id="fu">'+S.units.map(c=>'<option'+(c===p.u?' selected':'')+'>'+esc(c)+'</option>').join('')+'</select><div style="display:flex;gap:8px"><div style="flex:1"><label>Prix d\'achat</label><input id="fpa" type="number" inputmode="decimal" value="'+(p.pa||'')+'"></div><div style="flex:1"><label>Prix de vente</label><input id="fpv" type="number" inputmode="decimal" value="'+(p.pv||'')+'"></div></div><label>Stock minimum (seuil d\'alerte)</label><input id="fm" type="number" inputmode="decimal" value="'+(p.min||'')+'"><button class="p" data-a="psave" data-id="'+(p.id||0)+'">Enregistrer</button><button class="s" data-a="close">Annuler</button>'}
+function vProd(p){return '<h2 style="margin-top:0">'+esc(p.n)+'</h2><p class="mt">'+esc(p.c)+' · achat '+fmt(p.pa)+' · vente '+fmt(p.pv)+' FCFA · minimum '+p.min+'</p><div class="card">'+(p.lots.length?p.lots.slice().sort((a,b)=>a.e<b.e?-1:1).map(l=>'<div class="row"><div>Lot '+esc(l.l)+'<small>'+l.e+(l.f?' · '+esc(l.f):'')+'</small></div><div>'+l.q+' '+dbd(dleft(l.e))+'</div></div>').join(''):'<span class="mt">Aucun lot en stock.</span>')+'</div><button class="p" data-a="pent" data-id="'+p.id+'">+ Entrée de stock</button><button class="s" data-a="pedit" data-id="'+p.id+'">Modifier</button><button class="d" data-a="pdel" data-id="'+p.id+'">Supprimer</button><button class="s" data-a="close">Fermer</button>'}
+// ---------- actions ----------
+const V=id=>{const e=$('#'+id);return e?e.value:''};
+function render(){$('#ph').textContent=S.ph;document.querySelectorAll('#nav button').forEach(b=>{const active=b.dataset.t===tab;b.classList.toggle('on',active);if(active)b.setAttribute('aria-current','page');else b.removeAttribute('aria-current')});$('#main').innerHTML={home:vHome,stock:vStock,mov:vMov,alert:vAlert,more:vMore}[tab]()}
+function go(t){tab=t;render();window.scrollTo(0,0)}
+function act(a,el){const id=+(el.dataset.id||0),v=el.dataset.v;
+switch(a){
+case 'flt':flt=v;render();break;case 'mt':mt=v;render();break;case 'close':closeM();break;
+case 'addp':modal(fProd());break;case 'prod':modal(vProd(S.prods.find(p=>p.id===id)));break;
+case 'pedit':modal(fProd(S.prods.find(p=>p.id===id)));break;
+case 'psave':{const n=V('fn').trim();if(!n){toast('Le nom est obligatoire');break}const nc=V('fcn').trim();if(nc&&!S.cats.includes(nc))S.cats.push(nc);const o={n,c:nc||V('fc'),u:V('fu'),pa:V('fpa'),pv:V('fpv'),min:V('fm')};
+if(id){const p=S.prods.find(x=>x.id===id);Object.assign(p,{n:o.n,c:o.c,u:o.u,pa:num(o.pa),pv:num(o.pv),min:num(o.min)})}else{if(find(n)){toast('Ce produit existe déjà');break}addProd(o)}save();closeM();render();toast('Produit enregistré');break}
+case 'pdel':if(confirm('Supprimer ce produit et ses lots ?')){S.prods=S.prods.filter(p=>p.id!==id);save();closeM();render()}break;
+case 'pent':pre=id;mt='E';closeM();go('mov');break;
+case 'mgo':{const p=find(V('mp'));if(!p){toast('Choisis un produit de la liste');break}const e=mt==='E'?entry(p,V('mq'),V('ml'),pdate(V('me')),num(V('mpu')),V('mf')):sale(p,V('mq'),num(V('mpu')));if(e){toast(e);break}pre=0;render();toast(mt==='E'?'Entrée enregistrée':'Vente enregistrée');break}
+case 'disc':{if(!confirm('Retirer les lots périmés du stock ?'))break;const r=discard();render();toast(r.n+' unité(s) retirées, perte : '+fmt(r.v)+' FCFA');break}
+case 'sset':S.ph=V('sph')||'Ma pharmacie';S.j1=Math.max(1,num(V('sj1'))||30);S.j2=Math.max(S.j1,num(V('sj2'))||90);save();render();toast('Réglages enregistrés');break;
+case 'demo':demo();render();toast('Exemples chargés');break;
+case 'tpl':dl('modele-pharma-pilote.csv',toCsv([HEAD,['Paracétamol 500 mg','Antalgiques','boîte',600,1000,20,40,'LOT123','12/2027','Grossiste A'],['Amoxicilline 500 mg','Antibiotiques','boîte',1500,2500,15,20,'LOT456','2028-03-31','Grossiste B']]));break;
+case 'imp':$('#fi').click();break;
+case 'exs':{const r=[HEAD];for(const p of S.prods){if(!p.lots.length)r.push([p.n,p.c,p.u,p.pa,p.pv,p.min,0,'','','']);for(const l of p.lots)r.push([p.n,p.c,p.u,p.pa,p.pv,p.min,l.q,l.l,l.e,l.f])}dl('stock-'+iso(new Date())+'.csv',toCsv(r));break}
+case 'exm':dl('mouvements-'+iso(new Date())+'.csv',toCsv([['date','type','produit','quantite','prix_unitaire','lot','fournisseur']].concat(S.mv.map(m=>[m.d,m.t==='E'?'entrée':m.t==='S'?'sortie':'perte',m.n,m.q,m.pu,m.l,m.f]))));break;
+case 'bk':dl('sauvegarde-pharma-pilote-'+iso(new Date())+'.json',JSON.stringify(S),'application/json');break;
+case 'rs':$('#fj').click();break;
+case 'rst':if(confirm('Effacer toutes les données de ce téléphone ?')&&confirm('Vraiment tout effacer ?')){S.prods=[];S.mv=[];S.n=1;save();render()}break}}
+document.addEventListener('click',e=>{if(e.target===$('#md')){closeM();return}const el=e.target.closest('[data-a]');if(el){act(el.dataset.a,el);return}const n=e.target.closest('#nav button');if(n){pre=0;go(n.dataset.t)}});
+document.addEventListener('keydown',e=>{if(e.key==='Escape'&&!$('#md').hidden)closeM()});
+document.addEventListener('input',e=>{if(e.target.id==='q'){qs=e.target.value;const pos=e.target.selectionStart;render();const q=$('#q');q.focus();q.setSelectionRange(pos,pos)}});
+$('#fi').onchange=async e=>{const f=e.target.files[0];e.target.value='';if(!f)return;try{const r=importRows(await readFile(f));render();toast(r.p+' produit(s), '+r.l+' lot(s) importés'+(r.x?', '+r.x+' ligne(s) ignorée(s)':''))}catch(x){toast(x&&x.message==='xlsx-offline'?'Import Excel indisponible hors ligne : utilise un fichier CSV.':'Lecture impossible. Essaie le format .csv')}};
+$('#fj').onchange=async e=>{const f=e.target.files[0];e.target.value='';if(!f)return;try{const o=JSON.parse(await f.text());if(!Array.isArray(o.prods))throw 0;S=Object.assign(S,o);
+S.prods=Array.isArray(S.prods)?S.prods:[];
+S.mv=Array.isArray(S.mv)?S.mv:[];
+const maxId=S.prods.reduce((m,p)=>Math.max(m,Number(p.id)||0),0);
+S.n=Math.max(Number(S.n)||1,maxId+1);
+save();render();toast('Sauvegarde restaurée')}catch(x){toast('Fichier de sauvegarde invalide')}};
+window.addEventListener('storage',e=>{if(e.key===K){toast('Données modifiées dans un autre onglet : recharge cette page avant toute saisie.')}}); 
+if('serviceWorker' in navigator&&/^https?:/.test(location.protocol))addEventListener('load',()=>navigator.serviceWorker.register('sw.js').catch(()=>{}));
+if(window.__TEST)window.__g={S:()=>S,addProd,entry,sale,discard,al,csv,importRows,pdate,find,demo,render,go,act,sellable,vHome,vStock,vMov,vAlert,vMore,fProd,vProd,setS:o=>{S=o}};
+render()})();
+</script></body></html>
